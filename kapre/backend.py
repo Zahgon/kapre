@@ -24,17 +24,7 @@ def _get_image_data_format() -> str:
     Returns:
         str: The image data format ('channels_first' or 'channels_last')
     """
-    try:
-        # Try newer Keras config API first (TensorFlow 2.13+)
-        import keras.config
-        return keras.config.image_data_format
-    except (ImportError, AttributeError):
-        try:
-            # Try older Keras backend API
-            return K.image_data_format()
-        except AttributeError:
-            # Fallback to channels_last for newer TF versions
-            return 'channels_last'
+    pass
 
 
 def _get_floatx() -> str:
@@ -43,12 +33,7 @@ def _get_floatx() -> str:
     Returns:
         str: The default float type (e.g., 'float32', 'float64')
     """
-    try:
-        # Try newer Keras backend API
-        return K.floatx()
-    except AttributeError:
-        # Fallback for newer TF versions
-        return tf.keras.backend.floatx()
+    pass
 
 _CH_FIRST_STR = 'channels_first'
 _CH_LAST_STR = 'channels_last'
@@ -71,33 +56,7 @@ def get_window_fn(window_name: Optional[str] = None) -> Callable[[int], tf.Tenso
     Raises:
         NotImplementedError: If the window name is not supported.
     """
-
-    if window_name is None:
-        return tf.signal.hann_window
-
-    available_windows = {
-        'hamming_window': tf.signal.hamming_window,
-        'hann_window': tf.signal.hann_window,
-    }
-    if hasattr(tf.signal, 'kaiser_bessel_derived_window'):
-        available_windows['kaiser_bessel_derived_window'] = tf.signal.kaiser_bessel_derived_window
-    if hasattr(tf.signal, 'kaiser_window'):
-        available_windows['kaiser_window'] = tf.signal.kaiser_window
-    if hasattr(tf.signal, 'vorbis_window'):
-        available_windows['vorbis_window'] = tf.signal.vorbis_window
-
-    if window_name not in available_windows:
-        raise NotImplementedError(
-            'Window name %s is not supported now. Currently, %d windows are'
-            'supported - %s'
-            % (
-                window_name,
-                len(available_windows),
-                ', '.join([k for k in available_windows.keys()]),
-            )
-        )
-
-    return available_windows[window_name]
+    pass
 
 
 def validate_data_format_str(data_format: str) -> None:
@@ -111,16 +70,7 @@ def validate_data_format_str(data_format: str) -> None:
         TypeError: If data_format is not a string.
         ValueError: If the data format is not one of the supported values.
     """
-    if not isinstance(data_format, str):
-        raise TypeError(
-            f'data_format must be a string, got {type(data_format).__name__}: {data_format}'
-        )
-
-    if data_format not in (_CH_DEFAULT_STR, _CH_FIRST_STR, _CH_LAST_STR):
-        raise ValueError(
-            f'data_format must be one of {[_CH_FIRST_STR, _CH_LAST_STR, _CH_DEFAULT_STR]}, '
-            f'got: {data_format!r}'
-        )
+    pass
 
 
 def magnitude_to_decibel(
@@ -164,34 +114,11 @@ def magnitude_to_decibel(
             # now the shape is (batch, n_frame=3, frame_length=1024, ch=1)
 
     """
-    # Input validation
-    if ref_value <= 0:
-        raise ValueError(f'ref_value must be positive, got: {ref_value}')
-    if amin <= 0:
-        raise ValueError(f'amin must be positive, got: {amin}')
-    if dynamic_range <= 0:
-        raise ValueError(f'dynamic_range must be positive, got: {dynamic_range}')
 
     def _log10(x):
-        return tf.math.log(x) / tf.math.log(tf.constant(10, dtype=x.dtype))
+        pass
 
-    if K.ndim(x) > 1:  # we assume x is batch in this case
-        max_axis = tuple(range(K.ndim(x))[1:])
-    else:
-        max_axis = None
-
-    if amin is None:
-        amin = 1e-5
-
-    amin = tf.cast(amin, dtype=x.dtype)
-    log_spec = 10.0 * _log10(tf.math.maximum(x, amin))
-    log_spec = log_spec - 10.0 * _log10(tf.math.maximum(amin, ref_value))
-
-    log_spec = tf.math.maximum(
-        log_spec, tf.math.reduce_max(log_spec, axis=max_axis, keepdims=True) - dynamic_range
-    )
-
-    return log_spec
+    pass
 
 
 def filterbank_mel(
@@ -217,18 +144,7 @@ def filterbank_mel(
     Returns:
         Mel filterbanks. Shape=(n_freq, n_mels)
     """
-    import librosa
-
-    filterbank = librosa.filters.mel(  # type: ignore
-        sr=sample_rate,
-        n_fft=(n_freq - 1) * 2,
-        n_mels=n_mels,
-        fmin=f_min,
-        fmax=f_max,
-        htk=htk,
-        norm=norm,
-    ).astype(_get_floatx())
-    return tf.convert_to_tensor(filterbank.T)
+    pass
 
 
 def filterbank_log(
@@ -258,45 +174,7 @@ def filterbank_log(
         The code is originally from `logfrequency` in librosa 0.4 (deprecated) and copy-and-pasted.
         `tuning` parameter was removed and we use `n_freq` instead of `n_fft`.
     """
-    import librosa
-
-    if f_min is None:
-        f_min = 32.70319566
-
-    f_max = f_min * 2 ** (n_bins / bins_per_octave)
-    if f_max > sample_rate // 2:
-        raise RuntimeError(
-            'Maximum frequency of log filterbank should be lower or equal to the maximum'
-            'frequency of the input (defined by its sample rate), '
-            'but f_max=%f and maximum frequency is %f. \n'
-            'Fix it by reducing n_bins, increasing bins_per_octave and/or reducing f_min.\n'
-            'You can also do it by increasing sample_rate but it means you need to upsample'
-            'the input audio data, too.' % (f_max, sample_rate)
-        )
-
-    # What's the shape parameter for our log-normal filters?
-    sigma = float(spread) / bins_per_octave
-
-    # Construct the output matrix
-    basis = np.zeros((n_bins, n_freq))
-
-    # Get log frequencies of bins
-    log_freqs = np.log2(librosa.fft_frequencies(sr=sample_rate, n_fft=(n_freq - 1) * 2)[1:])
-
-    for i in range(n_bins):
-        # What's the center (median) frequency of this filter?
-        c_freq = f_min * (2.0 ** (float(i) / bins_per_octave))
-
-        # Place a log-normal window around c_freq
-        basis[i, 1:] = np.exp(
-            -0.5 * ((log_freqs - np.log2(c_freq)) / sigma) ** 2 - np.log2(sigma) - log_freqs
-        )
-
-    # Normalize the filters
-    basis = librosa.util.normalize(basis, norm=1, axis=1)  # type: ignore
-    basis = basis.astype(_get_floatx())
-
-    return tf.convert_to_tensor(basis.T)
+    pass
 
 
 def mu_law_encoding(signal: tf.Tensor, quantization_channels: int) -> tf.Tensor:
@@ -313,10 +191,7 @@ def mu_law_encoding(signal: tf.Tensor, quantization_channels: int) -> tf.Tensor:
     Returns:
         Mu-encoded signal
     """
-    mu = quantization_channels - 1.0
-    signal_mu = tf.math.sign(signal) * tf.math.log1p(mu * tf.math.abs(signal)) / tf.math.log1p(mu)
-    signal_mu = tf.cast(((signal_mu + 1) / 2.0 * mu + 0.5), tf.int32)
-    return signal_mu
+    pass
 
 
 def mu_law_decoding(signal_mu: tf.Tensor, quantization_channels: int) -> tf.Tensor:
@@ -331,11 +206,4 @@ def mu_law_decoding(signal_mu: tf.Tensor, quantization_channels: int) -> tf.Tens
     Returns:
         Decoded audio signal
     """
-    mu = quantization_channels - 1.0
-    signal_mu = K.cast_to_floatx(signal_mu)
-
-    signal = (signal_mu / mu) * 2 - 1.0
-    signal = (
-        tf.math.sign(signal) * (tf.math.exp(tf.math.abs(signal) * tf.math.log1p(mu)) - 1.0) / mu
-    )
-    return signal
+    pass

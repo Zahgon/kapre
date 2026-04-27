@@ -104,35 +104,7 @@ def get_stft_magnitude_layer(
             # and the dtype is float
 
     """
-    backend.validate_data_format_str(input_data_format)
-    backend.validate_data_format_str(output_data_format)
-
-    stft_kwargs = {}
-    if input_shape is not None:
-        stft_kwargs['input_shape'] = input_shape
-
-    waveform_to_stft = STFT(
-        **stft_kwargs,
-        n_fft=n_fft,
-        win_length=win_length,
-        hop_length=hop_length,
-        window_name=window_name,
-        pad_begin=pad_begin,
-        pad_end=pad_end,
-        input_data_format=input_data_format,
-        output_data_format=output_data_format,
-    )
-
-    stft_to_stftm = Magnitude()
-
-    layers = [waveform_to_stft, stft_to_stftm]
-    if return_decibel:
-        mag_to_decibel = MagnitudeToDecibel(
-            ref_value=db_ref_value, amin=db_amin, dynamic_range=db_dynamic_range
-        )
-        layers.append(mag_to_decibel)
-
-    return Sequential(layers, name=name)
+    pass
 
 
 def get_melspectrogram_layer(
@@ -217,48 +189,7 @@ def get_melspectrogram_layer(
             # and the dtype is float
 
     """
-    backend.validate_data_format_str(input_data_format)
-    backend.validate_data_format_str(output_data_format)
-
-    stft_kwargs = {}
-    if input_shape is not None:
-        stft_kwargs['input_shape'] = input_shape
-
-    waveform_to_stft = STFT(
-        **stft_kwargs,
-        n_fft=n_fft,
-        win_length=win_length,
-        hop_length=hop_length,
-        window_name=window_name,
-        pad_begin=pad_begin,
-        pad_end=pad_end,
-        input_data_format=input_data_format,
-        output_data_format=output_data_format,
-    )
-
-    stft_to_stftm = Magnitude()
-
-    kwargs = {
-        'sample_rate': sample_rate,
-        'n_freq': n_fft // 2 + 1,
-        'n_mels': n_mels,
-        'f_min': mel_f_min,
-        'f_max': mel_f_max,
-        'htk': mel_htk,
-        'norm': mel_norm,
-    }
-    stftm_to_melgram = ApplyFilterbank(
-        type='mel', filterbank_kwargs=kwargs, data_format=output_data_format
-    )
-
-    layers = [waveform_to_stft, stft_to_stftm, stftm_to_melgram]
-    if return_decibel:
-        mag_to_decibel = MagnitudeToDecibel(
-            ref_value=db_ref_value, amin=db_amin, dynamic_range=db_dynamic_range
-        )
-        layers.append(mag_to_decibel)
-
-    return Sequential(layers, name=name)
+    pass
 
 
 def get_log_frequency_spectrogram_layer(
@@ -332,57 +263,7 @@ def get_log_frequency_spectrogram_layer(
             # and the dtype is float
 
     """
-    backend.validate_data_format_str(input_data_format)
-    backend.validate_data_format_str(output_data_format)
-
-    stft_kwargs = {}
-    if input_shape is not None:
-        stft_kwargs['input_shape'] = input_shape
-
-    waveform_to_stft = STFT(
-        **stft_kwargs,
-        n_fft=n_fft,
-        win_length=win_length,
-        hop_length=hop_length,
-        window_name=window_name,
-        pad_begin=pad_begin,
-        pad_end=pad_end,
-        input_data_format=input_data_format,
-        output_data_format=output_data_format,
-    )
-
-    stft_to_stftm = Magnitude()
-
-    _log_filterbank = backend.filterbank_log(
-        sample_rate=sample_rate,
-        n_freq=n_fft // 2 + 1,
-        n_bins=log_n_bins,
-        bins_per_octave=log_bins_per_octave,
-        f_min=log_f_min,
-        spread=log_spread,
-    )
-    kwargs = {
-        'sample_rate': sample_rate,
-        'n_freq': n_fft // 2 + 1,
-        'n_bins': log_n_bins,
-        'bins_per_octave': log_bins_per_octave,
-        'f_min': log_f_min,
-        'spread': log_spread,
-    }
-
-    stftm_to_loggram = ApplyFilterbank(
-        type='log', filterbank_kwargs=kwargs, data_format=output_data_format
-    )
-
-    layers = [waveform_to_stft, stft_to_stftm, stftm_to_loggram]
-
-    if return_decibel:
-        mag_to_decibel = MagnitudeToDecibel(
-            ref_value=db_ref_value, amin=db_amin, dynamic_range=db_dynamic_range
-        )
-        layers.append(mag_to_decibel)
-
-    return Sequential(layers, name=name)
+    pass
 
 
 def get_perfectly_reconstructing_stft_istft(
@@ -393,28 +274,7 @@ def get_perfectly_reconstructing_stft_istft(
     stft_name=None,
     istft_name=None,
 ):
-    stft = STFT(
-        n_fft=n_fft,
-        win_length=n_fft,
-        hop_length=hop_length,
-        window_name='hann_window',
-        pad_begin=True,
-        pad_end=True,
-        input_data_format=waveform_data_format,
-        output_data_format=stft_data_format,
-        name=stft_name,
-    )
-
-    istft = InverseSTFT(
-        n_fft=n_fft,
-        win_length=n_fft,
-        hop_length=hop_length,
-        forward_window_name='hann_window',
-        input_data_format=stft_data_format,
-        output_data_format=waveform_data_format,
-        name=istft_name,
-    )
-    return stft, istft
+    pass
 
 
 def get_stft_mag_phase(
@@ -472,43 +332,7 @@ def get_stft_mag_phase(
             # now output shape is (batch, n_frame=3, freq=513, ch=6). 6 channels = [3 mag ch; 3 phase ch]
 
     """
-    backend.validate_data_format_str(input_data_format)
-    backend.validate_data_format_str(output_data_format)
-
-    waveform_to_stft = STFT(
-        n_fft=n_fft,
-        win_length=win_length,
-        hop_length=hop_length,
-        window_name=window_name,
-        pad_begin=pad_begin,
-        pad_end=pad_end,
-        input_data_format=input_data_format,
-        output_data_format=output_data_format,
-    )
-
-    stft_to_stftm = Magnitude()
-    stft_to_stftp = Phase()
-
-    waveforms = keras.Input(shape=input_shape)
-
-    stfts = waveform_to_stft(waveforms)
-    mag_stfts = stft_to_stftm(stfts)  # magnitude
-    phase_stfts = stft_to_stftp(stfts)  # phase
-
-    if return_decibel:
-        mag_to_decibel = MagnitudeToDecibel(
-            ref_value=db_ref_value, amin=db_amin, dynamic_range=db_dynamic_range
-        )
-        mag_stfts = mag_to_decibel(mag_stfts)
-
-    ch_axis = 1 if output_data_format == _CH_FIRST_STR else 3
-
-    concat_layer = keras.layers.Concatenate(axis=ch_axis)
-
-    stfts_mag_phase = concat_layer([mag_stfts, phase_stfts])
-
-    model = Model(inputs=waveforms, outputs=stfts_mag_phase, name=name)
-    return model
+    pass
 
 
 def get_frequency_aware_conv2d(
@@ -531,16 +355,4 @@ def get_frequency_aware_conv2d(
         In Proceedings of the Detection and Classification of Acoustic Scenes and Events 2019 Workshop (DCASE2019).
 
     """
-    if ('groups' in kwargs and kwargs.get('groups') > 1) or (len(args) >= 7 and args[7] > 1):
-        raise ValueError(
-            'Group convolution is not supported with frequency_aware layer because only the last group'
-            'would be frequency-aware, which might not be expected.'
-        )
-
-    freq_map_concat_layer = ConcatenateFrequencyMap(data_format=data_format)
-
-    if data_format != _CH_DEFAULT_STR:
-        kwargs['data_format'] = data_format
-
-    conv2d = keras.layers.Conv2D(*args, **kwargs)
-    return Sequential([freq_map_concat_layer, conv2d], name=freq_aware_name)
+    pass

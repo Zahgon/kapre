@@ -90,14 +90,7 @@ class Frame(Layer):
             A framed tensor. The shape is (batch, time (frames), frame_length, channel) if `channels_last`,
             or (batch, channel, time (frames), frame_length) if `channels_first`.
         """
-        return tf.signal.frame(
-            x,
-            frame_length=self.frame_length,
-            frame_step=self.hop_length,
-            pad_end=self.pad_end,
-            pad_value=self.pad_value,
-            axis=self.time_axis,
-        )
+        pass
 
     def get_config(self) -> dict[str, Any]:
         """Get layer configuration.
@@ -105,18 +98,7 @@ class Frame(Layer):
         Returns:
             Layer configuration dictionary.
         """
-        config = super(Frame, self).get_config()
-        config.update(
-            {
-                'frame_length': self.frame_length,
-                'hop_length': self.hop_length,
-                'pad_end': self.pad_end,
-                'pad_value': self.pad_value,
-                'data_format': self.data_format_str,
-            }
-        )
-
-        return config
+        pass
 
 
 @register_keras_serializable(package='Kapre')
@@ -188,28 +170,7 @@ class Energy(Layer):
             A tensor with frame energies. The shape is (batch, time (frames), channel) if `channels_last`, or
             (batch, channel, time (frames)) if `channels_first`.
         """
-        tf.print("Input shape to Energy.call:", tf.shape(x))
-        frames = tf.signal.frame(
-            x,
-            frame_length=self.frame_length,
-            frame_step=self.hop_length,
-            pad_end=self.pad_end,
-            pad_value=self.pad_value,
-            axis=self.time_axis,
-        )
-        tf.print("Frames shape in Energy.call:", tf.shape(frames))
-        frames = tf.math.square(frames)  # batch, ndim=4
-
-        frame_axis = 2 if self.data_format == _CH_LAST_STR else 3
-        energies = tf.math.reduce_sum(
-            frames, axis=frame_axis
-        )  # batch, ndim=3. (b, t, ch) or (b, ch, t)
-        tf.print("Energies shape in Energy.call:", tf.shape(energies))
-
-        # normalize it to self.ref_duration
-        nor_coeff = self.ref_duration / (self.frame_length / self.sample_rate)
-
-        return nor_coeff * energies
+        pass
 
     def get_config(self) -> dict[str, Any]:
         """Get layer configuration.
@@ -217,20 +178,7 @@ class Energy(Layer):
         Returns:
             Layer configuration dictionary.
         """
-        config = super(Energy, self).get_config()
-        config.update(
-            {
-                'sample_rate': self.sample_rate,
-                'ref_duration': self.ref_duration,
-                'frame_length': self.frame_length,
-                'hop_length': self.hop_length,
-                'pad_end': self.pad_end,
-                'pad_value': self.pad_value,
-                'data_format': self.data_format_str,
-            }
-        )
-
-        return config
+        pass
 
 
 @register_keras_serializable(package='Kapre')
@@ -288,7 +236,7 @@ class MuLawEncoding(Layer):
         Returns:
             Mu-law encoded signal. Shape doesn't change.
         """
-        return backend.mu_law_encoding(x, self.quantization_channels)
+        pass
 
     def get_config(self) -> dict[str, Any]:
         """Get layer configuration.
@@ -296,14 +244,7 @@ class MuLawEncoding(Layer):
         Returns:
             Layer configuration dictionary.
         """
-        config = super(MuLawEncoding, self).get_config()
-        config.update(
-            {
-                'quantization_channels': self.quantization_channels,
-            }
-        )
-
-        return config
+        pass
 
 
 @register_keras_serializable(package='Kapre')
@@ -343,7 +284,7 @@ class MuLawDecoding(Layer):
         Returns:
             Decoded audio signal. Shape doesn't change.
         """
-        return backend.mu_law_decoding(x, self.quantization_channels)
+        pass
 
     def get_config(self) -> dict[str, Any]:
         """Get layer configuration.
@@ -351,14 +292,7 @@ class MuLawDecoding(Layer):
         Returns:
             Layer configuration dictionary.
         """
-        config = super(MuLawDecoding, self).get_config()
-        config.update(
-            {
-                'quantization_channels': self.quantization_channels,
-            }
-        )
-
-        return config
+        pass
 
 
 @register_keras_serializable(package='Kapre')
@@ -424,16 +358,7 @@ class LogmelToMFCC(Layer):
         Returns:
             MFCCs. `(batch, time, n_mfccs, ch)` if `channels_last`, `(batch, ch, time, n_mfccs)` if `channels_first`.
         """
-        if self.permutation is not None:  # reshape so that last channel == mel
-            log_melgrams = K.permute_dimensions(log_melgrams, pattern=self.permutation)
-
-        mfccs = tf.signal.mfccs_from_log_mel_spectrograms(log_melgrams)
-        mfccs = mfccs[..., : self.n_mfccs]
-
-        if self.permutation is not None:
-            mfccs = K.permute_dimensions(mfccs, pattern=self.permutation)
-
-        return mfccs
+        pass
 
     def get_config(self) -> dict[str, Any]:
         """Get layer configuration.
@@ -441,7 +366,4 @@ class LogmelToMFCC(Layer):
         Returns:
             Layer configuration dictionary.
         """
-        config = super(LogmelToMFCC, self).get_config()
-        config.update({'n_mfccs': self.n_mfccs, 'data_format': self.data_format_str})
-
-        return config
+        pass

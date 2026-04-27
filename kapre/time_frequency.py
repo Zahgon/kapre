@@ -50,11 +50,7 @@ def _shape_spectrum_output(spectrums, data_format):
         spectrums (`Tensor`): a transposed version of input `spectrums`
 
     """
-    if data_format == _CH_FIRST_STR:
-        pass  # probably it's already (batch, channel, time, freq)
-    else:
-        spectrums = tf.transpose(spectrums, perm=(0, 2, 3, 1))  # (batch, time, freq, channel)
-    return spectrums
+    pass
 
 
 @register_keras_serializable(package='Kapre')
@@ -157,50 +153,10 @@ class STFT(Layer):
             `time` is the number of frames, which is `((len_src + (win_length - hop_length) / hop_length) // win_length )` if `pad_end` is `True`.
             `freq` is the number of fft unique bins, which is `n_fft // 2 + 1` (the unique components of the FFT).
         """
-        waveforms = x  # (batch, ch, time) if input_data_format == 'channels_first'.
-        # (batch, time, ch) if input_data_format == 'channels_last'.
-
-        # this is needed because tf.signal.stft lives in channels_first land.
-        if self.input_data_format == _CH_LAST_STR:
-            waveforms = tf.transpose(
-                waveforms, perm=(0, 2, 1)
-            )  # always (batch, ch, time) from here
-
-        if self.pad_begin:
-            waveforms = tf.pad(
-                waveforms, tf.constant([[0, 0], [0, 0], [int(self.n_fft - self.hop_length), 0]])
-            )
-
-        stfts = tf.signal.stft(
-            signals=waveforms,
-            frame_length=self.win_length,
-            frame_step=self.hop_length,
-            fft_length=self.n_fft,
-            window_fn=self.window_fn,
-            pad_end=self.pad_end,
-            name='%s_tf.signal.stft' % self.name,
-        )  # (batch, ch, time, freq)
-
-        if self.output_data_format == _CH_LAST_STR:
-            stfts = tf.transpose(stfts, perm=(0, 2, 3, 1))  # (batch, t, f, ch)
-
-        return stfts
+        pass
 
     def get_config(self):
-        config = super(STFT, self).get_config()
-        config.update(
-            {
-                'n_fft': self.n_fft,
-                'win_length': self.win_length,
-                'hop_length': self.hop_length,
-                'window_name': self.window_name,
-                'pad_begin': self.pad_begin,
-                'pad_end': self.pad_end,
-                'input_data_format': self.input_data_format_original,
-                'output_data_format': self.output_data_format_original,
-            }
-        )
-        return config
+        pass
 
 
 @register_keras_serializable(package='Kapre')
@@ -297,40 +253,10 @@ class InverseSTFT(Layer):
             (`float`): audio signals of x. Shape: 1D batch shape. I.e., (batch, time, ch) or (batch, ch, time) depending on `output_data_format`
 
         """
-        stfts = x  # (batch, ch, time, freq) if input_data_format == 'channels_first'.
-        # (batch, time, freq, ch) if input_data_format == 'channels_last'.
-
-        # this is needed because tf.signal.stft lives in channels_first land.
-        if self.input_data_format == _CH_LAST_STR:
-            stfts = tf.transpose(stfts, perm=(0, 3, 1, 2))  # now always (b, ch, t, f)
-
-        waveforms = tf.signal.inverse_stft(
-            stfts=stfts,
-            frame_length=self.win_length,
-            frame_step=self.hop_length,
-            fft_length=self.n_fft,
-            window_fn=self.window_fn,
-            name='%s_tf.signal.istft' % self.name,
-        )  # (batch, ch, time)
-
-        if self.output_data_format == _CH_LAST_STR:
-            waveforms = tf.transpose(waveforms, perm=(0, 2, 1))  # (batch, time, ch)
-
-        return waveforms
+        pass
 
     def get_config(self):
-        config = super(InverseSTFT, self).get_config()
-        config.update(
-            {
-                'n_fft': self.n_fft,
-                'win_length': self.win_length,
-                'hop_length': self.hop_length,
-                'forward_window_name': self.forward_window_name,
-                'input_data_format': self.input_data_format_original,
-                'output_data_format': self.output_data_format_original,
-            }
-        )
-        return config
+        pass
 
 
 @register_keras_serializable(package='Kapre')
@@ -356,7 +282,7 @@ class Magnitude(Layer):
         Returns:
             (float `Tensor`): magnitude of `x`
         """
-        return tf.abs(x)
+        pass
 
 
 @register_keras_serializable(package='Kapre')
@@ -396,19 +322,10 @@ class Phase(Layer):
         Returns:
             (float `Tensor`): phase of `x` (Radian)
         """
-        if self.approx_atan_accuracy:
-            return atan2_tflite(tf.math.imag(x), tf.math.real(x), n=self.approx_atan_accuracy)
-
-        return tf.math.angle(x)
+        pass
 
     def get_config(self):
-        config = super(Phase, self).get_config()
-        config.update(
-            {
-                'approx_atan_accuracy': self.approx_atan_accuracy,
-            }
-        )
-        return config
+        pass
 
 
 @register_keras_serializable(package='Kapre')
@@ -449,20 +366,10 @@ class MagnitudeToDecibel(Layer):
         Returns:
             (`Tensor`): decibel-scaled float tensor of `x`.
         """
-        return backend.magnitude_to_decibel(
-            x, ref_value=self.ref_value, amin=self.amin, dynamic_range=self.dynamic_range
-        )
+        pass
 
     def get_config(self):
-        config = super(MagnitudeToDecibel, self).get_config()
-        config.update(
-            {
-                'amin': self.amin,
-                'dynamic_range': self.dynamic_range,
-                'ref_value': self.ref_value,
-            }
-        )
-        return config
+        pass
 
 
 @register_keras_serializable(package='Kapre')
@@ -539,24 +446,10 @@ class ApplyFilterbank(Layer):
         Args:
             x (`Tensor`): float tensor in 2D batch shape.
         """
-
-        # x: 2d batch input. (b, t, fr, ch) or (b, ch, t, fr)
-        output = tf.tensordot(x, self.filterbank, axes=(self.freq_axis, 0))
-        # ch_last -> (b, t, ch, new_fr). ch_first -> (b, ch, t, new_fr)
-        if self.data_format == _CH_LAST_STR:
-            output = tf.transpose(output, (0, 1, 3, 2))
-        return output
+        pass
 
     def get_config(self):
-        config = super(ApplyFilterbank, self).get_config()
-        config.update(
-            {
-                'type': self.type,
-                'filterbank_kwargs': self.filterbank_kwargs,
-                'data_format': self.data_format_original,
-            }
-        )
-        return config
+        pass
 
 
 @register_keras_serializable(package='Kapre')
@@ -620,28 +513,10 @@ class Delta(Layer):
         Returns:
             (`Tensor`): A tensor with the same shape as input data.
         """
-        if self.data_format == 'channels_first':
-            x = K.permute_dimensions(x, (0, 2, 3, 1))
-
-        x = tf.pad(
-            x, tf.constant([[0, 0], [self.n, self.n], [0, 0], [0, 0]]), mode=self.mode
-        )  # pad over time
-        kernel = K.arange(-self.n, self.n + 1, 1, dtype=backend._get_floatx())
-        kernel = K.reshape(kernel, (-1, 1, 1, 1))  # time, freq, in_ch, out_ch
-
-        x = K.conv2d(x, kernel, data_format=_CH_LAST_STR) / self.denom
-        if self.data_format == _CH_FIRST_STR:
-            x = K.permute_dimensions(x, (0, 3, 1, 2))
-
-        return x
+        pass
 
     def get_config(self):
-        config = super(Delta, self).get_config()
-        config.update(
-            {'win_length': self.win_length, 'mode': self.mode, 'data_format': self.data_format_original}
-        )
-
-        return config
+        pass
 
 
 @register_keras_serializable(package='Kapre')
@@ -707,38 +582,10 @@ class ConcatenateFrequencyMap(Layer):
         Returns:
             x (`Tensor`): a 2d batch (b, t, f, ch + 1) or (b, ch + 1, t, f)
         """
-        return self._concat_frequency_map(x)
+        pass
 
     def _concat_frequency_map(self, inputs):
-        shape = tf.shape(inputs)
-        time_axis, freq_axis, ch_axis = (1, 2, 3) if self.data_format == _CH_LAST_STR else (2, 3, 1)
-        batch_size, n_freq, n_time, n_ch = (
-            shape[0],
-            shape[freq_axis],
-            shape[time_axis],
-            shape[ch_axis],
-        )
-
-        # freq_info shape: n_freq
-        freq_map_1d = tf.cast(tf.linspace(start=0.0, stop=1.0, num=n_freq), dtype=tf.float32)
-
-        new_shape = (1, 1, -1, 1) if self.data_format == _CH_LAST_STR else (1, 1, 1, -1)
-        freq_map_1d = tf.reshape(freq_map_1d, new_shape)  # 4D now
-
-        multiples = (
-            (batch_size, n_time, 1, 1)
-            if self.data_format == _CH_LAST_STR
-            else (batch_size, 1, n_time, 1)
-        )
-        freq_map_4d = tf.tile(freq_map_1d, multiples)
-
-        return tf.concat([inputs, freq_map_4d], axis=ch_axis)
+        pass
 
     def get_config(self):
-        config = super(ConcatenateFrequencyMap, self).get_config()
-        config.update(
-            {
-                'data_format': self.data_format_original,
-            }
-        )
-        return config
+        pass

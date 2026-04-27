@@ -89,33 +89,7 @@ class STFTTflite(STFT):
             `time` is the number of frames, which is `((len_src + (win_length - hop_length) / hop_length) // win_length )`
             if `pad_end` is `True`. `freq` is the number of fft unique bins, which is `n_fft // 2 + 1` (the unique components of the FFT).
         """
-        waveforms = x  # (batch, ch, time) if input_data_format == 'channels_first'.
-        # (batch, time, ch) if input_data_format == 'channels_last'.
-
-        # this is needed because tf.signal.stft lives in channels_first land.
-        if self.input_data_format == _CH_LAST_STR:
-            waveforms = tf.transpose(
-                waveforms, perm=(0, 2, 1)
-            )  # always (batch, ch, time) from here
-
-        if self.pad_begin:
-            waveforms = tf.pad(
-                waveforms, tf.constant([[0, 0], [0, 0], [int(self.n_fft - self.hop_length), 0]])
-            )
-        stfts = stft_tflite(
-            waveforms,
-            frame_length=self.win_length,
-            frame_step=self.hop_length,
-            fft_length=self.n_fft,
-            window_fn=self.window_fn,
-            pad_end=self.pad_end,
-        )  # (batch, ch, time, freq, re/imag)
-
-        if self.output_data_format == _CH_LAST_STR:
-            # tflite compatible stft produces real and imag in 1st dim
-            stfts = tf.transpose(stfts, perm=(0, 2, 3, 1, 4))  # (batch, t, f, ch, re/im)
-
-        return stfts
+        pass
 
 
 class MagnitudeTflite(Magnitude):
@@ -145,7 +119,7 @@ class MagnitudeTflite(Magnitude):
         Returns:
             (float `Tensor`): magnitude of `x`
         """
-        return tf.norm(x, ord='euclidean', axis=-1)
+        pass
 
 
 class PhaseTflite(Phase):
@@ -184,4 +158,4 @@ class PhaseTflite(Phase):
         Returns:
             (float `Tensor`): phase of `x` (Radian)
         """
-        return atan2_tflite(x[:, :, :, :, 1], x[:, :, :, :, 0], n=self.approx_atan_accuracy)
+        pass
